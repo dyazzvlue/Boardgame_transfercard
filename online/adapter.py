@@ -67,13 +67,19 @@ class _TransCardNetBridge:
         if val is None:
             return available[0]
         try:
-            return ActionType(val)
+            action = ActionType(val)
+            return action if action in available else available[0]
         except (ValueError, KeyError):
             return available[0]
 
-    def ask_select_cards(self, player_idx, purpose, n=None):
+    def ask_keep_cards(self, player_idx, candidates, limit):
+        return self.ask_select_cards(player_idx, f"J效果：最多保留{limit}张", candidates=candidates, limit=limit)
+
+    def ask_select_cards(self, player_idx, purpose, n=None, candidates=None, limit=None):
         ai = self._ai_strategies.get(player_idx)
         if ai is not None:
+            if candidates is not None:
+                return candidates[:limit]
             game = self._adapter._game
             player = game.players[player_idx]
             if n is not None:
@@ -83,18 +89,18 @@ class _TransCardNetBridge:
         game = self._adapter._game
         player = game.players[player_idx]
 
+        choices = player.hand if candidates is None else candidates
         self._b.broadcast_state()
         val = self._b.ask(player_idx, "select_cards", {
             "purpose": purpose,
             "n": n,
-            "hand": [_card_to_dict(c) for c in player.hand],
+            "limit": limit,
+            "hand": [_card_to_dict(card) for card in choices],
         })
-        if val is None or not isinstance(val, list):
-            return []
-
-        # val 是 uid 列表，映射回 Card 对象
-        uid_set = set(val)
-        return [c for c in player.hand if c.uid in uid_set]
+        selected = [card for card in choices if isinstance(val, list) and card.uid in val]
+        if n is not None and len(selected) != n:
+            return choices[:n]
+        return selected[:limit]
 
     def ask_select_player(self, source_idx, prompt, exclude=None):
         ai = self._ai_strategies.get(source_idx)

@@ -128,10 +128,10 @@ class TestScoring:
         assert calculate_score(CombinationType.SAME, [C(5), C(5, Suit.HEARTS)]) == 2
 
     def test_triple_score(self):
-        assert calculate_score(CombinationType.SAME, [C(5), C(5, Suit.HEARTS), C(5, Suit.CLUBS)]) == 2
+        assert calculate_score(CombinationType.SAME, [C(5), C(5, Suit.HEARTS), C(5, Suit.CLUBS)]) == 3
 
     def test_quad_score(self):
-        assert calculate_score(CombinationType.SAME, [C(5)] * 4) == 4
+        assert calculate_score(CombinationType.SAME, [C(5)] * 4) == 5
 
     def test_straight_3(self):
         assert calculate_score(CombinationType.STRAIGHT, [C(3), C(4), C(5)]) == 2

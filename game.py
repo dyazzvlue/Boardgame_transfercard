@@ -274,5 +274,11 @@ class Game:
     def ask_choose_cards(self, player_idx, n, prompt):
         return self.bridge.ask_select_cards(player_idx, prompt, n=n)
 
+    def ask_keep_cards(self, player_idx, candidates, limit):
+        choose = getattr(self.bridge, 'ask_keep_cards', None)
+        if choose is None:
+            return candidates[:limit]
+        return choose(player_idx, candidates, limit)
+
     def log(self, text):
         self.bridge.log(text)

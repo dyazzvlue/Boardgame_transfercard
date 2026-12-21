@@ -42,9 +42,12 @@ class CLIBridge:
                 return available[int(raw) - 1]
             print("无效输入，请重试")
 
-    def ask_select_cards(self, player_idx, purpose, n=None):
+    def ask_keep_cards(self, player_idx, candidates, limit):
+        return self.ask_select_cards(player_idx, f"J效果：最多保留{limit}张，输入0全部放回", candidates=candidates, limit=limit)
+
+    def ask_select_cards(self, player_idx, purpose, n=None, candidates=None, limit=None):
         player = _current_game_ref.players[player_idx]
-        hand = player.hand
+        hand = player.hand if candidates is None else candidates
 
         if not hand:
             return []
@@ -54,18 +57,22 @@ class CLIBridge:
             print("  {}. {}".format(i + 1, c.short_name()))
         print("目的: {}".format(purpose))
 
-        if n is not None:
+        if limit is not None:
+            prompt = "选择要保留的牌 (用逗号分隔编号): "
+        elif n is not None:
             prompt = "选择{}张牌 (用逗号分隔编号): ".format(n)
         else:
             prompt = "选择要打出的牌 (用逗号分隔编号; 输入0放弃): "
 
         while True:
             raw = input(prompt).strip()
-            if raw == "0":
+            if raw == "0" and n is None:
                 return []
             try:
                 indices = [int(x.strip()) - 1 for x in raw.split(",")]
                 if all(0 <= idx < len(hand) for idx in indices):
+                    if limit is not None and len(indices) > limit:
+                        continue
                     if n is not None and len(indices) != n:
                         print("需要选择正好{}张牌".format(n))
                         continue

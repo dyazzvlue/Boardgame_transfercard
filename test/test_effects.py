@@ -78,9 +78,8 @@ class TestEffectJack:
         """J: steal from 2 players, keep 1, return 1 to deck bottom."""
         game, players, deck = _make_game(hand_size=5)
         game.ask_choose_player = MagicMock(side_effect=[1, 2])
-        game.ask_choose_cards = MagicMock(
-            side_effect=lambda idx, n, prompt: players[idx].hand[:n]
-        )
+        original = list(players[0].hand)
+        game.ask_keep_cards.side_effect = lambda idx, cards, limit: original + cards
         game.deck = deck
         p0_before = players[0].hand_size()
         p1_before = players[1].hand_size()
@@ -88,6 +87,7 @@ class TestEffectJack:
         effect_jack(EffectContext(game=game, source_player_idx=0))
         # source: +2 stolen, -1 returned = net +1
         assert players[0].hand_size() == p0_before + 1
+        assert all(card in players[0].hand for card in original)
         # targets each lose 1
         assert players[1].hand_size() == p1_before - 1
         assert players[2].hand_size() == p2_before - 1
@@ -97,11 +97,13 @@ class TestEffectJack:
         game, players, deck = _make_game(n_players=3, hand_size=5)
         players[2].hand.clear()  # P2 has no cards
         game.ask_choose_player = MagicMock(return_value=1)
+        game.ask_keep_cards.return_value = []
         game.deck = deck
         p0_before = players[0].hand_size()
+        remaining = deck.remaining
         effect_jack(EffectContext(game=game, source_player_idx=0))
-        # only 1 card stolen, <=jack_keep_max -> keep all
-        assert players[0].hand_size() == p0_before + 1
+        assert players[0].hand_size() == p0_before
+        assert deck.remaining == remaining + 1
         assert players[1].hand_size() == 4
 
     def test_no_targets(self):

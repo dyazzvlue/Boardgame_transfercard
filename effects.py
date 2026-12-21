@@ -124,7 +124,7 @@ def effect_jack(ctx):
     idx1 = game.ask_choose_player(
         ctx.source_player_idx,
         "J效果：选择第1位玩家抽取{}张牌".format(jack_steal),
-        exclude=[ctx.source_player_idx],
+        exclude=[player.idx for player in players if player not in others_with_cards],
     )
     target1 = players[idx1]
     if target1.hand_size() > 0:
@@ -140,7 +140,7 @@ def effect_jack(ctx):
         idx2 = game.ask_choose_player(
             ctx.source_player_idx,
             "J效果：选择第2位玩家抽取{}张牌".format(jack_steal),
-            exclude=[ctx.source_player_idx, idx1],
+            exclude=[player.idx for player in players if player not in others2],
         )
         target2 = players[idx2]
         if target2.hand_size() > 0:
@@ -154,24 +154,14 @@ def effect_jack(ctx):
     if not stolen_cards:
         return
 
-    # 先全部加入手牌，再选择保留0~jack_keep张，其余放回牌库底
-    source.add_to_hand(stolen_cards)
-
-    if len(stolen_cards) <= jack_keep:
-        # 全部保留
-        game.log("  J效果: {} 保留了全部{}张牌".format(source.name, len(stolen_cards)))
-    else:
-        # 选择要放回的牌
-        return_count = len(stolen_cards) - jack_keep
-        to_return = game.ask_choose_cards(
-            ctx.source_player_idx, return_count,
-            "J效果：选择{}张牌放到牌库底部（保留{}张）".format(return_count, jack_keep),
-        )
-        source.remove_from_hand(to_return)
-        for card in to_return:
+    chosen = game.ask_keep_cards(source.idx, stolen_cards, jack_keep)
+    kept = [card for card in stolen_cards if card in chosen][:jack_keep]
+    source.add_to_hand(kept)
+    for card in stolen_cards:
+        if card not in kept:
             game.deck.push_bottom(card)
-        game.log("  J效果: {} 保留了{}张，放回{}张到牌库底".format(
-            source.name, jack_keep, len(to_return)))
+    game.log("  J效果: {} 保留了{}张，放回{}张到牌库底".format(
+        source.name, len(kept), len(stolen_cards) - len(kept)))
 
 
 @register_effect(CardRank.QUEEN)
